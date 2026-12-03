@@ -1,0 +1,50 @@
+import { useEffect, useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { call } from "./lib/http";
+import { AppProvider } from "./context/App";
+import Layout from "./components/Layout";
+import AuthPage from "./pages/AuthPage";
+import ChatPage from "./pages/ChatPage";
+import SettingsPage from "./pages/SettingsPage";
+import SearchPage from "./pages/SearchPage";
+import HistoryPage from "./pages/HistoryPage";
+import ProjectsPage from "./pages/ProjectsPage";
+import PluginsPage from "./pages/PluginsPage";
+
+export default function App() {
+  // status: loading | auth (sign-in needed) | ready (signed in, or demo mode when me is null)
+  const [session, setSession] = useState({ status: "loading", me: null, config: {} });
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch("/api/auth/me");
+        if (r.ok) return setSession({ status: "ready", me: await r.json(), config: {} });
+        if (r.status === 401) {
+          const config = await call("/auth/config").catch(() => ({}));
+          return setSession({ status: "auth", me: null, config });
+        }
+      } catch { /* no server: demo mode */ }
+      setSession({ status: "ready", me: null, config: {} });
+    })();
+  }, []);
+
+  if (session.status === "loading") return <div className="grid h-dvh place-items-center text-muted">Loading…</div>;
+  if (session.status === "auth") return <AuthPage config={session.config} />;
+
+  return (
+    <AppProvider initialMe={session.me}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/chat/:id?" element={<ChatPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/plugins" element={<PluginsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/chat" replace />} />
+        </Route>
+      </Routes>
+    </AppProvider>
+  );
+}

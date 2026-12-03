@@ -224,3 +224,7 @@ of that file. Endpoints: `POST /api/run` and `POST /api/chat` (Server-Sent Event
 | `styles.css` | Design system, dark and light themes, responsive layout |
 | `app.js` | UI logic: Chat, Code tasks, versions, approvals, automations, settings |
 | `api.js` | Client for the server (HTTP/SSE) and the demo mode |
+
+## Developer docs
+
+API reference and frontend/backend guide: [docs/README.md](docs/README.md).

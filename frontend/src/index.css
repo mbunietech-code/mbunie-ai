@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #09090b; --bg-2: #0f0f12; --bg-3: #17171b; --bg-hover: #1d1d22;
+  --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.12);
+  --text: #f4f4f5; --text-2: #a1a1aa; --text-3: #71717a;
+  --accent: #3d9bff; --accent-soft: rgba(61,155,255,.13);
+  --add: #4ade80; --del: #f87171;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #ffffff; --bg-2: #f8f8fa; --bg-3: #f1f1f4; --bg-hover: #ebebef;
+  --line: rgba(10,10,20,.08); --line-2: rgba(10,10,20,.14);
+  --text: #0b0b0f; --text-2: #52525b; --text-3: #8b8b95;
+  --accent: #0a5fd6; --accent-soft: rgba(10,95,214,.08);
+  --add: #16a34a; --del: #dc2626;
+  color-scheme: light;
+}
+
+@layer base {
+  body { @apply bg-bg font-sans text-sm text-ink antialiased; }
+}
+
+@layer components {
+  .input { @apply w-full rounded-lg border border-edge bg-panel px-3 py-2.5 text-ink outline-none focus:border-accent; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border border-edge px-4 py-2 font-medium hover:bg-hover disabled:opacity-50; }
+  .btn-primary { @apply border-transparent bg-brand text-white hover:brightness-110; }
+  .icon-btn { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink; }
+  .card { @apply rounded-xl border border-line bg-panel p-5; }
+
+  /* Rendered markdown */
+  .md { @apply break-words leading-7; }
+  .md > * + * { @apply mt-3; }
+  .md h1 { @apply text-xl font-semibold; }
+  .md h2 { @apply text-lg font-semibold; }
+  .md h3, .md h4 { @apply font-semibold; }
+  .md ul { @apply list-disc pl-6; }
+  .md ol { @apply list-decimal pl-6; }
+  .md a { @apply text-accent underline; }
+  .md :not(pre) > code { @apply rounded bg-raised px-1.5 py-0.5 font-mono text-[13px]; }
+  .md pre { @apply overflow-x-auto rounded-lg border border-line bg-[#0d1117] p-4 font-mono text-[13px] leading-6 text-[#c9d1d9]; }
+  .md blockquote { @apply border-l-2 border-edge pl-3 text-muted; }
+  .md table { @apply block overflow-x-auto border-collapse; }
+  .md th, .md td { @apply border border-edge px-3 py-1.5 text-left; }
+}
