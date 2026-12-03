@@ -1,0 +1,16 @@
+# Secrets: never publish
+server/.smtp-password
+server/.anthropic-key
+server/.openai-key
+server/.access-code
+.env
+
+# User accounts and private data
+server/data/
+
+# Model weights (too large for GitHub)
+models/
+
+__pycache__/
+*.pyc
+.claude/settings.local.json

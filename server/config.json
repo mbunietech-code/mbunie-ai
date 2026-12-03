@@ -1,0 +1,118 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "projects_dir": "~/Documents/Mbunie Ai/projects",
+  "default_model": "ollama:nova:latest",
+  "default_chat_model": "ollama:nova:latest",
+  "assistant": {
+    "name": "Mbunie AI",
+    "model_name": "Nova",
+    "owner": "Mbunietech",
+    "developer": "Amiri Bajuun",
+    "about": "Mbunie AI is an AI assistant for chatting and coding."
+  },
+  "models": {
+    "nova": {
+      "name": "Nova",
+      "role": "Chat and coding",
+      "style": "",
+      "vision": true
+    },
+    "baju": {
+      "name": "Baju",
+      "role": "Coding",
+      "style": "You are the coding model: give correct, simple, well-structured code in fenced blocks and explain it in the user's language. You also answer non-coding questions helpfully.",
+      "vision": true
+    },
+    "gao": {
+      "name": "Gao",
+      "role": "Research",
+      "style": "You are the research model: explain topics in depth with headings and bullet points, compare viewpoints, separate facts from opinions and never invent sources or numbers. Ignore sources that do not match the question. If something may be out of date or uncertain, add one short note at the end; never start the answer with it.",
+      "vision": true
+    }
+  },
+  "show_all_models": false,
+  "auto_learn": true,
+  "brave_api_key": "",
+  "max_steps": 40,
+  "command_timeout": 300,
+  "ollama": {
+    "url": "http://127.0.0.1:11434",
+    "num_ctx": 8192,
+    "keep_alive": "30m",
+    "temperature": 0.2
+  },
+  "anthropic": {
+    "api_key": "",
+    "models": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ]
+  },
+  "openai": {
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "",
+    "models": []
+  },
+  "superadmins": [
+    "support@mt.co.tz",
+    "support@mbunie.tech"
+  ],
+  "signup_tokens": 20000,
+  "code_access": "all",
+  "smtp": {
+    "host": "smtp.hostinger.com",
+    "port": 465,
+    "user": "support@mbunie.tech",
+    "from_name": "Mbunie AI"
+  },
+  "support_email": "support@mbunie.tech",
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "price": "TSh 0",
+      "five_hour": 30000,
+      "weekly": 200000,
+      "features": [
+        "Chat with Nova, Baju and Gao",
+        "30,000 tokens every 5 hours",
+        "200,000 tokens a week"
+      ]
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "price": "Contact us",
+      "five_hour": 150000,
+      "weekly": 1000000,
+      "features": [
+        "150,000 tokens every 5 hours",
+        "1,000,000 tokens a week",
+        "Priority help"
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "price": "Contact us",
+      "five_hour": 500000,
+      "weekly": 4000000,
+      "features": [
+        "500,000 tokens every 5 hours",
+        "4,000,000 tokens a week",
+        "Team accounts"
+      ]
+    }
+  ],
+  "limits": {
+    "plan": "free",
+    "timezone": "Africa/Dar_es_Salaam",
+    "weekly_reset_day": "tuesday"
+  },
+  "public_hosts": [
+    "ai.mbunie.tech",
+    "201.18.209.111"
+  ]
+}

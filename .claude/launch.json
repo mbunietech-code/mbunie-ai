@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mbunie-ai",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "server/mbunie_server.py"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "mbunie-ai-windows",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "server/mbunie_server.py"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "front-demo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8791", "--bind", "127.0.0.1", "--directory", "deploy/front"],
+      "port": 8791
+    },
+    {
+      "name": "bajuun",
+      "runtimeExecutable": "/home/pro/Bajuun/run.sh",
+      "runtimeArgs": [],
+      "port": 8766
+    },
+    {
+      "name": "ui-demo",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/tmp/claude-1000/-home-pro--claude-spares-spare-QgZ6W5/c85d0028-e5c4-4776-8ed6-bfbbf56d262b/scratchpad/ui"
+      ],
+      "port": 8790
+    }
+  ]
+}
