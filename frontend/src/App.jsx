@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { call } from "./lib/http";
 import { AppProvider } from "./context/App";
 import Layout from "./components/Layout";
-import AuthPage from "./pages/AuthPage";
 import ChatPage from "./pages/ChatPage";
-import SettingsPage from "./pages/SettingsPage";
-import SearchPage from "./pages/SearchPage";
-import HistoryPage from "./pages/HistoryPage";
-import ProjectsPage from "./pages/ProjectsPage";
-import PluginsPage from "./pages/PluginsPage";
+
+// Each page is downloaded the first time it is opened.
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const HistoryPage = lazy(() => import("./pages/HistoryPage"));
+const ProjectsPage = lazy(() => import("./pages/ProjectsPage"));
+const PluginsPage = lazy(() => import("./pages/PluginsPage"));
 
 export default function App() {
   // status: loading | auth (sign-in needed) | ready (signed in, or demo mode when me is null)
@@ -30,7 +32,7 @@ export default function App() {
   }, []);
 
   if (session.status === "loading") return <div className="grid h-dvh place-items-center text-muted">Loading…</div>;
-  if (session.status === "auth") return <AuthPage config={session.config} />;
+  if (session.status === "auth") return <Suspense fallback={null}><AuthPage config={session.config} /></Suspense>;
 
   return (
     <AppProvider initialMe={session.me}>

@@ -1,10 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import API from "../lib/api";
 import { read, storageKeys, write } from "../lib/storage";
 import { useToast } from "./Toast";
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
+// The actions never change, so components that only need them do not re-render while a reply streams.
+const ActionsContext = createContext(null);
+export const useChatActions = () => useContext(ActionsContext);
 
 const DEFAULTS = { theme: "system", instructions: "", memory: [], chatWeb: true };
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -33,6 +36,13 @@ export function AppProvider({ initialMe, children }) {
     chatsRef.current = fn(chatsRef.current);
     setChats(chatsRef.current);
   }, []);
+
+  // Save at once when the tab is closed, so the last words of a reply are not lost.
+  useEffect(() => {
+    const flush = () => write(keys.chats, chatsRef.current);
+    addEventListener("pagehide", flush);
+    return () => removeEventListener("pagehide", flush);
+  }, [keys]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -80,7 +90,19 @@ export function AppProvider({ initialMe, children }) {
     const placeholder = { id: replyId, role: "assistant", content: "", model: chatModel, streaming: true };
     patchChat(chatId, (c) => ({ ...c, updated: Date.now(), messages: [...messages, placeholder] }));
 
+    // Tokens can arrive hundreds of times a second: draw them in small batches.
+    let pending = "";
+    let timer = null;
+    const flush = () => {
+      clearTimeout(timer);
+      timer = null;
+      if (!pending) return;
+      const text = pending;
+      pending = "";
+      patchReply(chatId, replyId, (m) => ({ ...m, content: m.content + text, status: "" }));
+    };
     const finish = (error) => {
+      flush();
       if (!runs.current.has(chatId)) return;
       runs.current.delete(chatId);
       patchReply(chatId, replyId, ({ streaming, status, ...m }) => (error ? { ...m, error } : m));
@@ -97,18 +119,18 @@ export function AppProvider({ initialMe, children }) {
       {
         status: (e) => patchReply(chatId, replyId, (m) => ({ ...m, status: e.text })),
         sources: (e) => patchReply(chatId, replyId, (m) => ({ ...m, sources: e.items, status: "" })),
-        token: (e) => patchReply(chatId, replyId, (m) => ({ ...m, content: m.content + e.text, status: "" })),
+        token: (e) => { pending += e.text; timer ||= setTimeout(flush, 50); },
         usage: (e) => setMe((current) => current && { ...current, usage: e.usage }),
         done: () => finish(),
         error: (e) => finish(e.text),
       },
     );
-    if (runs.current.has(chatId)) runs.current.set(chatId, cancel);
+    if (runs.current.has(chatId)) runs.current.set(chatId, () => { cancel(); flush(); });
   }
 
   const findChat = (id) => chatsRef.current.find((c) => c.id === id);
 
-  const chatActions = {
+  const actions = {
     /** Returns the chat id, or null if a reply is still running. */
     send(chatId, content, images) {
       if (chatId && runs.current.has(chatId)) { toast("Wait for the reply to finish, or press Stop"); return null; }
@@ -140,16 +162,27 @@ export function AppProvider({ initialMe, children }) {
       if (!chat || runs.current.has(chatId)) return;
       reply(chatId, [...chat.messages.slice(0, index), { ...chat.messages[index], content }]);
     },
+    /** Returns a function that brings the chat back. */
     remove(chatId) {
-      runs.current.get(chatId)?.();
-      runs.current.delete(chatId);
+      actions.stop(chatId);
+      const chat = findChat(chatId);
       changeChats((list) => list.filter((c) => c.id !== chatId));
+      return () => chat && changeChats((list) => [chat, ...list.filter((c) => c.id !== chatId)]);
     },
   };
 
+  const latest = useRef(actions);
+  latest.current = actions;
+  const chatActions = useMemo(
+    () => Object.fromEntries(Object.keys(latest.current).map((name) => [name, (...args) => latest.current[name](...args)])),
+    [],
+  );
+
   return (
-    <AppContext.Provider value={{ me, keys, settings, saveSettings, models, chatModel, chats, chatActions }}>
-      {children}
-    </AppContext.Provider>
+    <ActionsContext.Provider value={chatActions}>
+      <AppContext.Provider value={{ me, keys, settings, saveSettings, models, chatModel, chats, chatActions }}>
+        {children}
+      </AppContext.Provider>
+    </ActionsContext.Provider>
   );
 }

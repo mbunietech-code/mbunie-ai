@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import useDeleteChat from "../lib/useDeleteChat";
 import { useApp } from "../context/App";
 import Icon from "../components/Icon";
 import Page from "../components/Page";
@@ -13,9 +15,11 @@ function groupName(time) {
 }
 
 export default function HistoryPage() {
-  const { chats, chatActions } = useApp();
+  const { chats } = useApp();
+  const remove = useDeleteChat();
+  const [count, setCount] = useState(50);
   const groups = {};
-  for (const chat of [...chats].sort((a, b) => b.updated - a.updated)) (groups[groupName(chat.updated)] ||= []).push(chat);
+  for (const chat of [...chats].sort((a, b) => b.updated - a.updated).slice(0, count)) (groups[groupName(chat.updated)] ||= []).push(chat);
 
   return (
     <Page>
@@ -29,13 +33,14 @@ export default function HistoryPage() {
                 <b className="block truncate font-medium">{chat.title}</b>
                 <small className="text-faint">{chat.messages.length} messages · {new Date(chat.updated).toLocaleString()}</small>
               </Link>
-              <button className="icon-btn" aria-label="Delete chat" onClick={() => confirm("Delete this chat?") && chatActions.remove(chat.id)}>
+              <button className="icon-btn" aria-label="Delete chat" onClick={() => remove(chat.id)}>
                 <Icon name="trash" />
               </button>
             </div>
           ))}
         </section>
       ))}
+      {chats.length > count && <button className="btn w-full" onClick={() => setCount((c) => c + 50)}>Show more</button>}
     </Page>
   );
 }

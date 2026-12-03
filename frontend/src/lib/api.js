@@ -335,7 +335,7 @@ const BajuunAPI = (() => {
   }
 
   /** Uploads a .zip (Blob) as a new project; onProgress(0..1) while sending. */
-  function uploadProject(name, blob, onProgress) {
+  function uploadProject(name, blob, onProgress, signal) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", base() + "/projects/upload?name=" + encodeURIComponent(name));
@@ -348,6 +348,9 @@ const BajuunAPI = (() => {
         else reject(new Error(j.error || `Server answered ${xhr.status}`));
       };
       xhr.onerror = () => reject(new Error("The upload failed. Check the connection and try again."));
+      if (signal?.aborted) return reject(new Error("Cancelled"));
+      signal?.addEventListener("abort", () => xhr.abort());
+      xhr.onabort = () => reject(new Error("Cancelled"));
       xhr.send(blob);
     });
   }

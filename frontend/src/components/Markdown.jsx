@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
 import { marked } from "marked";
 import { useToast } from "../context/Toast";
+import "highlight.js/styles/github-dark.css";
 
 marked.setOptions({ gfm: true, breaks: true });
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
@@ -22,16 +23,19 @@ function Markdown({ text }) {
     ref.current.querySelectorAll("pre > code").forEach((code) => {
       const lang = /language-([\w+-]+)/.exec(code.className)?.[1];
       if (lang && hljs.getLanguage(lang) && !code.dataset.highlighted) hljs.highlightElement(code);
-      code.parentElement.title = "Double-click to copy";
+      if (code.parentElement.querySelector("button")) return;
+      const button = Object.assign(document.createElement("button"), { type: "button", textContent: "Copy", className: "copy-code" });
+      code.parentElement.prepend(button);
     });
   }, [html]);
 
   const copyCode = (e) => {
-    const pre = e.target.closest("pre");
-    if (pre) navigator.clipboard?.writeText(pre.innerText).then(() => toast("Code copied"), () => toast("Could not copy"));
+    if (!e.target.classList.contains("copy-code")) return;
+    const code = e.target.parentElement.querySelector("code").innerText;
+    navigator.clipboard?.writeText(code).then(() => toast("Code copied"), () => toast("Could not copy"));
   };
 
-  return <div ref={ref} className="md" onDoubleClick={copyCode} dangerouslySetInnerHTML={html} />;
+  return <div ref={ref} className="md" onClick={copyCode} dangerouslySetInnerHTML={html} />;
 }
 
 export default memo(Markdown);

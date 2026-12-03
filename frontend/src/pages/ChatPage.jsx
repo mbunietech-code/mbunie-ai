@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { useApp } from "../context/App";
+import { useApp, useChatActions } from "../context/App";
 import Composer from "../components/Composer";
 import Message from "../components/Message";
 
@@ -14,14 +14,16 @@ const SUGGESTIONS = [
 export default function ChatPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { chats, chatActions } = useApp();
+  const { chats, models } = useApp();
+  const chatActions = useChatActions();
+  const [away, setAway] = useState(false); // scrolled up from the newest message
   const chat = chats.find((c) => c.id === id);
   const [text, setText] = useState("");
   const scroller = useRef(null);
   const follow = useRef(true); // stay at the bottom unless the reader scrolled up
   const busy = !!chat?.messages.at(-1)?.streaming;
 
-  useEffect(() => { follow.current = true; }, [id]);
+  useEffect(() => { follow.current = true; setAway(false); }, [id]);
   useEffect(() => {
     if (follow.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [chat]);
@@ -46,10 +48,11 @@ export default function ChatPage() {
     <div className={`flex min-h-0 flex-1 flex-col ${chat ? "" : "justify-center overflow-y-auto"}`}>
       {chat ? (
         <div ref={scroller} className="flex-1 overflow-y-auto"
-          onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160; }}>
+          onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160; setAway(!follow.current); }}>
           <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
             {chat.messages.map((m, i) => (
-              <Message key={m.id || i} chatId={chat.id} message={m} index={i} isLast={i === chat.messages.length - 1} />
+              <Message key={m.id || i} chatId={chat.id} message={m} index={i} isLast={i === chat.messages.length - 1}
+                modelName={models.find((x) => x.id === m.model)?.name || m.model} />
             ))}
           </div>
         </div>
@@ -60,7 +63,13 @@ export default function ChatPage() {
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+      <div className="relative mx-auto w-full max-w-3xl px-4 pb-4">
+        {chat && away && (
+          <button className="btn rise absolute -top-12 left-1/2 -translate-x-1/2 !rounded-full bg-raised shadow-lg"
+            onClick={() => scroller.current.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" })}>
+            ↓ Latest
+          </button>
+        )}
         <Composer text={text} setText={setText} busy={busy} onSend={send} onStop={() => chatActions.stop(id)} />
         {chat ? (
           <p className="mt-2 text-center text-xs text-faint">Mbunie AI can make mistakes. Check important information.</p>

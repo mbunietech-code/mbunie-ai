@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../context/App";
 import { useToast } from "../context/Toast";
 import API from "../lib/api";
@@ -14,6 +14,8 @@ export default function ProjectsPage() {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(""); // non-empty while adding a project
   const [repo, setRepo] = useState({ url: "", name: "", branch: "" });
+  const [picked, setPicked] = useState(null); // chosen on this device, not yet added
+  const uploading = useRef(null); // AbortController of the running upload
 
   const load = useCallback(() => API.loadProjects().then(setProjects).catch((e) => { setProjects([]); setError(e.message); }), []);
   useEffect(() => { if (allowed) load(); }, [allowed, load]);
@@ -23,6 +25,7 @@ export default function ProjectsPage() {
   }
 
   const add = async (work) => {
+    uploading.current = null;
     setError("");
     try {
       const project = await work();
@@ -44,26 +47,56 @@ export default function ProjectsPage() {
     if (ok) setRepo({ url: "", name: "", branch: "" });
   };
 
-  const upload = (name, makeBlob) => add(async () => {
-    const blob = await makeBlob();
-    return API.uploadProject(name, blob, (f) => setProgress(`Uploading… ${Math.round(f * 100)}%`));
-  });
-
   const pickZip = (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    setProgress("Uploading…");
-    upload(file.name.replace(/\.zip$/i, ""), async () => file);
+    setError("");
+    setPicked({ name: file.name.replace(/\.zip$/i, ""), detail: `${(file.size / 1048576).toFixed(1)} MB`, file });
   };
 
   const pickFolder = (e) => {
     const files = [...e.target.files];
     e.target.value = "";
     if (!files.length) return;
-    setProgress("Packing files…");
-    upload(files[0].webkitRelativePath.split("/")[0], () => zipFolder(files, (percent) => setProgress(`Packing files… ${percent}%`)));
+    setError("");
+    setPicked({ name: files[0].webkitRelativePath.split("/")[0], detail: `${files.length.toLocaleString()} files`, files });
   };
+
+  const upload = async () => {
+    const controller = new AbortController();
+    uploading.current = controller;
+    const { signal } = controller;
+    // After a cancel, late progress from this upload is ignored.
+    const show = (text) => { if (!signal.aborted) setProgress(text); };
+    setError("");
+    show(picked.file ? "Uploading…" : "Packing files…");
+    try {
+      const blob = picked.file || await zipFolder(picked.files, (percent) => show(`Packing files… ${percent}%`));
+      if (signal.aborted) return;
+      const project = await API.uploadProject(picked.name, blob, (f) => show(`Uploading… ${Math.round(f * 100)}%`), signal);
+      setPicked(null);
+      setProgress("");
+      toast(`Project "${project.name}" is ready`);
+      await load();
+    } catch (e) {
+      if (signal.aborted) return;
+      setProgress("");
+      setError(e.message);
+    }
+  };
+
+  /** The X: forgets the choice, and stops the upload if one is running. */
+  const cancel = () => {
+    if (uploading.current) {
+      uploading.current.abort();
+      uploading.current = null;
+      setProgress("");
+    }
+    setPicked(null);
+    setError("");
+  };
+  const cloning = progress.startsWith("Cloning"); // the server cannot stop a clone once started
 
   const field = (key, placeholder, required = false) => (
     <input className="input" placeholder={placeholder} aria-label={placeholder} required={required} value={repo[key]}
@@ -73,7 +106,13 @@ export default function ProjectsPage() {
   return (
     <Page>
       <form onSubmit={clone} className="card space-y-3">
-        <h2 className="font-semibold">Add from a repository</h2>
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          <h2 className="font-semibold">Add from a repository</h2>
+          {!progress && Object.values(repo).some(Boolean) && (
+            <button type="button" className="icon-btn" aria-label="Cancel" title="Cancel"
+              onClick={() => { setRepo({ url: "", name: "", branch: "" }); setError(""); }}><Icon name="x" /></button>
+          )}
+        </div>
         {field("url", "https://github.com/user/project.git", true)}
         <div className="grid gap-3 sm:grid-cols-2">{field("name", "Project name (optional)")}{field("branch", "Branch (optional)")}</div>
         <button className="btn btn-primary" disabled={!!progress}>Clone</button>
@@ -90,9 +129,24 @@ export default function ProjectsPage() {
           </label>
         </div>
         <p className="text-faint">node_modules, build output and virtual environments are left out of folders.</p>
+        {picked && (
+          <div className="rise space-y-3 rounded-lg border border-edge bg-raised p-3">
+            <div className="flex items-center gap-2">
+              <Icon name={picked.file ? "clip" : "folder"} />
+              <div className="min-w-0 flex-1">
+                <b className="block truncate font-medium">{picked.name}</b>
+                <small className="text-muted">{picked.detail}</small>
+              </div>
+              <button type="button" className="icon-btn" onClick={cancel} aria-label="Cancel" title="Cancel"><Icon name="x" /></button>
+            </div>
+            <button type="button" className="btn btn-primary w-full" onClick={upload} disabled={!!progress}>
+              {progress && !cloning ? progress : "Add project"}
+            </button>
+          </div>
+        )}
       </section>
 
-      {progress && <p role="status" className="animate-pulse text-muted">{progress}</p>}
+      {progress && (cloning || !picked) && <p role="status" className="animate-pulse text-muted">{progress}</p>}
       {error && <p role="alert" className="text-danger">{error}</p>}
 
       <h2 className="pt-2 text-xs font-medium text-faint">Your projects</h2>

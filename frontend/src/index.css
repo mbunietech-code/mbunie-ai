@@ -41,7 +41,22 @@
   .md a { @apply text-accent underline; }
   .md :not(pre) > code { @apply rounded bg-raised px-1.5 py-0.5 font-mono text-[13px]; }
   .md pre { @apply overflow-x-auto rounded-lg border border-line bg-[#0d1117] p-4 font-mono text-[13px] leading-6 text-[#c9d1d9]; }
+  .md .copy-code { @apply float-right ml-3 rounded border border-white/20 px-2 font-sans text-xs text-white/70 hover:text-white; }
   .md blockquote { @apply border-l-2 border-edge pl-3 text-muted; }
   .md table { @apply block overflow-x-auto border-collapse; }
   .md th, .md td { @apply border border-edge px-3 py-1.5 text-left; }
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  textarea:focus-visible { outline: none; } /* its box shows the focus */
+}
+
+@layer utilities {
+  .rise { animation: rise .22s ease-out backwards; }
+}
+@keyframes rise { from { opacity: 0; translate: 0 6px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

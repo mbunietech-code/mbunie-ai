@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { useApp } from "../context/App";
+import { lazy, memo, Suspense, useState } from "react";
+import { useChatActions } from "../context/App";
 import { useToast } from "../context/Toast";
 import Icon from "./Icon";
-import Markdown from "./Markdown";
 
-export default function Message({ chatId, message: m, index, isLast }) {
-  const { chatActions, models } = useApp();
+// Markdown and code highlighting are large: they load with the first reply.
+const Markdown = lazy(() => import("./Markdown"));
+
+function Message({ chatId, message: m, index, isLast, modelName }) {
+  const chatActions = useChatActions();
   const toast = useToast();
   const [draft, setDraft] = useState(null);
   const copy = () => navigator.clipboard?.writeText(m.content).then(() => toast("Copied"), () => toast("Could not copy"));
@@ -24,7 +26,7 @@ export default function Message({ chatId, message: m, index, isLast }) {
       );
     }
     return (
-      <div className="group flex flex-col items-end gap-2">
+      <div className="rise group flex flex-col items-end gap-2">
         {m.images?.length > 0 && (
           <div className="flex flex-wrap justify-end gap-2">
             {m.images.map((img, i) => <img key={i} src={img.url} alt={img.name || "image"} className="max-h-48 rounded-lg" />)}
@@ -39,10 +41,12 @@ export default function Message({ chatId, message: m, index, isLast }) {
   }
 
   return (
-    <div className="flex gap-3">
+    <div className="rise flex gap-3">
       <img src="/assets/logo-mark.png" alt="Mbunie AI" className="mt-0.5 h-7 w-7 shrink-0 object-contain" />
       <div className="min-w-0 flex-1 space-y-3">
-        {m.content ? <Markdown text={m.content} /> : m.streaming && <p className="animate-pulse text-muted">{m.status || "Thinking"}…</p>}
+        {m.content ? (
+          <Suspense fallback={<p className="whitespace-pre-wrap leading-7">{m.content}</p>}><Markdown text={m.content} /></Suspense>
+        ) : m.streaming && <p className="animate-pulse text-muted">{m.status || "Thinking"}…</p>}
         {m.sources?.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {m.sources.map((s) => {
@@ -61,10 +65,12 @@ export default function Message({ chatId, message: m, index, isLast }) {
           <div className="flex items-center gap-1 text-faint">
             {m.content && <button className="icon-btn" onClick={copy} aria-label="Copy"><Icon name="copy" /></button>}
             {isLast && <button className="icon-btn" onClick={() => chatActions.regenerate(chatId)} aria-label="Regenerate"><Icon name="retry" /></button>}
-            <span className="ml-1 text-xs">{models.find((x) => x.id === m.model)?.name || m.model}</span>
+            <span className="ml-1 text-xs">{modelName}</span>
           </div>
         )}
       </div>
     </div>
   );
 }
+
+export default memo(Message);

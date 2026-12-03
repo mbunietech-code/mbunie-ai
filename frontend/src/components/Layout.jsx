@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useApp } from "../context/App";
 import { call } from "../lib/http";
 import { initials, percentLeft } from "../lib/format";
+import ErrorBoundary from "./ErrorBoundary";
 import Icon from "./Icon";
+import useDeleteChat from "../lib/useDeleteChat";
 
 const SECTIONS = [
   { path: "/search", label: "Search", icon: "search", hint: "Ctrl K" },
@@ -11,12 +13,13 @@ const SECTIONS = [
   { path: "/projects", label: "Projects", icon: "folder" },
   { path: "/plugins", label: "Plugins", icon: "plug" },
 ];
+const RECENT = 30; // older chats are in History
 const TITLES = { "/settings": "Settings", ...Object.fromEntries(SECTIONS.map((s) => [s.path, s.label])) };
 
 export default function Layout() {
-  const { me, chats, chatActions, settings, saveSettings } = useApp();
+  const { me, chats, settings, saveSettings } = useApp();
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const navigate = useNavigate();
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -33,16 +36,15 @@ export default function Layout() {
     : !usage || usage.unlimited ? "Superadmin · Unlimited"
     : `${usage.plan} · ${Math.min(percentLeft(usage.five_hour), percentLeft(usage.weekly))}% left`;
 
-  const remove = (id) => {
-    if (!confirm("Delete this chat?")) return;
-    chatActions.remove(id);
-    if (pathname === `/chat/${id}`) navigate("/chat");
-  };
+  const remove = useDeleteChat();
 
   const logout = async () => {
     try { await call("/auth/logout", {}); } catch { /* the session may already be gone */ }
     location.reload();
   };
+
+  // Back to where the person came from; a page opened directly has nowhere to go back to.
+  const close = () => (key === "default" ? navigate("/chat") : navigate(-1));
 
   const toggleTheme = () =>
     saveSettings({ theme: document.documentElement.dataset.theme === "dark" ? "light" : "dark" });
@@ -69,7 +71,7 @@ export default function Layout() {
         <p className="mt-5 px-2 text-xs font-medium text-faint">Recent chats</p>
         <nav className="mt-1 flex-1 overflow-y-auto">
           {!chats.length && <p className="px-2 py-2 text-faint">No chats yet</p>}
-          {[...chats].sort((a, b) => b.updated - a.updated).map((chat) => (
+          {[...chats].sort((a, b) => b.updated - a.updated).slice(0, RECENT).map((chat) => (
             <div key={chat.id} className="group relative">
               <NavLink to={`/chat/${chat.id}`} className={({ isActive }) => `block truncate rounded-lg py-2 pl-2 pr-9 hover:bg-hover ${isActive ? "bg-hover text-ink" : "text-muted"}`}>
                 {chat.messages.at(-1)?.streaming ? "● " : ""}{chat.title}
@@ -79,6 +81,7 @@ export default function Layout() {
               </button>
             </div>
           ))}
+          {chats.length > RECENT && <Link to="/history" className="block px-2 py-2 text-accent">All {chats.length} chats</Link>}
         </nav>
 
         <div className="flex items-center gap-2 border-t border-line pt-3">
@@ -99,8 +102,13 @@ export default function Layout() {
             {TITLES[pathname] || chats.find((c) => pathname === `/chat/${c.id}`)?.title || "New chat"}
           </b>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark"><Icon name={isLight ? "moon" : "sun"} /></button>
+          {TITLES[pathname] && <button className="icon-btn" onClick={close} aria-label="Close" title="Close and go back"><Icon name="x" className="h-5 w-5" /></button>}
         </header>
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<p className="animate-pulse p-6 text-muted">Loading…</p>}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   );
