@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import API from "../lib/api";
-import { read, storageKeys, write } from "../lib/storage";
+import { percentLeft, resetText, uid } from "../lib/format";
+import { read, recordUsage, storageKeys, write } from "../lib/storage";
 import { useToast } from "./Toast";
 
 const AppContext = createContext(null);
@@ -9,8 +10,15 @@ export const useApp = () => useContext(AppContext);
 const ActionsContext = createContext(null);
 export const useChatActions = () => useContext(ActionsContext);
 
-const DEFAULTS = { theme: "system", instructions: "", memory: [], chatWeb: true };
-const uid = () => Math.random().toString(36).slice(2, 10);
+const DEFAULTS = {
+  theme: "system", instructions: "", memory: [], chatWeb: true, notify: false, sidebar: true, inspector: true, split: 50,
+  effort: "medium", attempts: 1, permissions: "ask", location: "worktree", web: false, envId: "env-1", branch: "main",
+};
+// Who the assistant is; the server's config.json ("assistant") is the source of truth.
+const ABOUT = {
+  name: "Mbunie AI", owner: "Mbunietech", developer: "Amiri Bajuun", default: "Nova",
+  models: [{ id: "nova", name: "Nova", role: "Chat and coding" }, { id: "baju", name: "Baju", role: "Coding" }, { id: "gao", name: "Gao", role: "Research" }],
+};
 
 function loadChats(key) {
   // A reload kills any reply that was still streaming.
@@ -29,6 +37,7 @@ export function AppProvider({ initialMe, children }) {
   // Demo model names mean nothing to a real server: signed in, the list stays empty until it answers.
   const [models, setModels] = useState(() => (initialMe ? [] : [...API.MODELS]));
   const [chats, setChats] = useState(() => loadChats(keys.chats));
+  const [about, setAbout] = useState(ABOUT);
   const chatsRef = useRef(chats);
   const runs = useRef(new Map()); // chat id -> cancel()
 
@@ -73,12 +82,24 @@ export function AppProvider({ initialMe, children }) {
       .then(({ models: list, chat_default: chatDefault, default: fallback }) => {
         if (!list.length) return toast("The server has no models. Start Ollama (ollama serve) and reload.");
         setModels(list);
-        setSettings((s) => (list.some((m) => m.id === s.chatModel) ? s : { ...s, chatModel: chatDefault || fallback }));
+        const has = (id) => list.some((m) => m.id === id);
+        setSettings((s) => ({ ...s, model: has(s.model) ? s.model : fallback || list[0].id, chatModel: has(s.chatModel) ? s.chatModel : chatDefault || fallback }));
       })
       .catch((e) => toast(`Could not load models: ${e.message}`));
+    API.loadAbout().then((info) => setAbout((a) => ({ ...a, ...info }))).catch(() => {});
   }, [initialMe, toast]);
 
-  const chatModel = models.some((m) => m.id === settings.chatModel) ? settings.chatModel : models[0]?.id;
+  const pick = (id) => (models.some((m) => m.id === id) ? id : models[0]?.id);
+  const chatModel = pick(settings.chatModel);
+  const codeModel = pick(settings.model);
+
+  const setUsage = useCallback((usage) => {
+    if (!usage) return;
+    setMe((current) => current && { ...current, usage });
+    if (usage.unlimited) return;
+    const empty = [usage.weekly, usage.five_hour].find((b) => b && percentLeft(b) === 0);
+    if (empty) toast(`Limit reached. ${resetText(empty.resets_at, "", usage.timezone)}`, { label: "Upgrade", run: () => { location.hash = "#/upgrade"; } });
+  }, [toast]);
 
   const patchChat = (id, fn) => changeChats((list) => list.map((c) => (c.id === id ? fn(c) : c)));
   const patchReply = (chatId, replyId, fn) =>
@@ -105,8 +126,11 @@ export function AppProvider({ initialMe, children }) {
       flush();
       if (!runs.current.has(chatId)) return;
       runs.current.delete(chatId);
+      recordUsage(keys.usage, { at: Date.now(), kind: "chat", ms: Date.now() - started, tokens: Math.round(length / 4) });
       patchReply(chatId, replyId, ({ streaming, status, ...m }) => (error ? { ...m, error } : m));
     };
+    const started = Date.now();
+    let length = 0;
     runs.current.set(chatId, () => {});
     const cancel = API.chat(
       {
@@ -119,8 +143,8 @@ export function AppProvider({ initialMe, children }) {
       {
         status: (e) => patchReply(chatId, replyId, (m) => ({ ...m, status: e.text })),
         sources: (e) => patchReply(chatId, replyId, (m) => ({ ...m, sources: e.items, status: "" })),
-        token: (e) => { pending += e.text; timer ||= setTimeout(flush, 50); },
-        usage: (e) => setMe((current) => current && { ...current, usage: e.usage }),
+        token: (e) => { pending += e.text; length += e.text.length; timer ||= setTimeout(flush, 50); },
+        usage: (e) => setUsage(e.usage),
         done: () => finish(),
         error: (e) => finish(e.text),
       },
@@ -162,6 +186,9 @@ export function AppProvider({ initialMe, children }) {
       if (!chat || runs.current.has(chatId)) return;
       reply(chatId, [...chat.messages.slice(0, index), { ...chat.messages[index], content }]);
     },
+    rename(chatId, title) {
+      patchChat(chatId, (c) => ({ ...c, title: title.slice(0, 120) }));
+    },
     /** Returns a function that brings the chat back. */
     remove(chatId) {
       actions.stop(chatId);
@@ -180,7 +207,10 @@ export function AppProvider({ initialMe, children }) {
 
   return (
     <ActionsContext.Provider value={chatActions}>
-      <AppContext.Provider value={{ me, keys, settings, saveSettings, models, chatModel, chats, chatActions }}>
+      <AppContext.Provider value={{
+        me, setMe, setUsage, keys, settings, saveSettings, models, about, chatModel, codeModel, chats, chatActions,
+        canCode: !me || !!me.can_code, isAdmin: me?.user.role === "superadmin",
+      }}>
         {children}
       </AppContext.Provider>
     </ActionsContext.Provider>

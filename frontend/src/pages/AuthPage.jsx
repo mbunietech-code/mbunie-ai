@@ -73,6 +73,7 @@ export default function AuthPage({ config }) {
         <div>
           <h1 className="text-xl font-semibold">{screen.title}</h1>
           {(view === "verify" || view === "reset") && <p className="mt-1 text-muted">We sent a 6-digit code to <b>{email}</b></p>}
+          {view === "signup" && config.free_plan && <p className="mt-1 text-muted">Free plan: {Number(config.free_plan.five_hour).toLocaleString()} tokens every 5 hours</p>}
           {noEmail && <p className="mt-1 text-muted">Ask the administrator to reset your password.</p>}
         </div>
 

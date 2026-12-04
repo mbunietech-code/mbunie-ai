@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "../context/App";
+import { useCode } from "../context/Code";
 import { useToast } from "../context/Toast";
 import API from "../lib/api";
-import { zipFolder } from "../lib/zip";
+import { addDeviceProject } from "../lib/projects";
+import { projectFiles } from "../lib/zip";
 import Icon from "../components/Icon";
 import Page from "../components/Page";
 
 export default function ProjectsPage() {
-  const { me } = useApp();
+  const { me, saveSettings } = useApp();
+  const code = useCode();
   const toast = useToast();
   const allowed = !!me?.can_code;
   const [projects, setProjects] = useState(null);
@@ -20,6 +23,14 @@ export default function ProjectsPage() {
   const load = useCallback(() => API.loadProjects().then(setProjects).catch((e) => { setProjects([]); setError(e.message); }), []);
   useEffect(() => { if (allowed) load(); }, [allowed, load]);
 
+  /** A new project becomes an environment and is selected for the next task. */
+  const ready = async (project) => {
+    const env = code.addProject(project);
+    saveSettings({ envId: env.id, branch: env.branches[0] });
+    toast(`Project "${project.name}" is ready`, { label: "New task", run: () => { location.hash = "#/code"; } });
+    await load();
+  };
+
   if (!allowed) {
     return <Page><p className="text-muted">{me ? "Your account cannot use Code projects. Ask the administrator." : "Start the Mbunie AI server and sign in to manage projects."}</p></Page>;
   }
@@ -28,9 +39,7 @@ export default function ProjectsPage() {
     uploading.current = null;
     setError("");
     try {
-      const project = await work();
-      toast(`Project "${project.name}" is ready`);
-      await load();
+      await ready(await work());
       return true;
     } catch (e) {
       setError(e.message);
@@ -60,7 +69,7 @@ export default function ProjectsPage() {
     e.target.value = "";
     if (!files.length) return;
     setError("");
-    setPicked({ name: files[0].webkitRelativePath.split("/")[0], detail: `${files.length.toLocaleString()} files`, files });
+    setPicked({ name: files[0].webkitRelativePath.split("/")[0], detail: `${projectFiles(files).length.toLocaleString()} files`, files });
   };
 
   const upload = async () => {
@@ -72,13 +81,11 @@ export default function ProjectsPage() {
     setError("");
     show(picked.file ? "Uploading…" : "Packing files…");
     try {
-      const blob = picked.file || await zipFolder(picked.files, (percent) => show(`Packing files… ${percent}%`));
-      if (signal.aborted) return;
-      const project = await API.uploadProject(picked.name, blob, (f) => show(`Uploading… ${Math.round(f * 100)}%`), signal);
+      const project = await addDeviceProject(picked.file ? { zip: picked.file } : { folder: picked.files }, show, signal);
+      if (!project) return;
       setPicked(null);
       setProgress("");
-      toast(`Project "${project.name}" is ready`);
-      await load();
+      await ready(project);
     } catch (e) {
       if (signal.aborted) return;
       setProgress("");

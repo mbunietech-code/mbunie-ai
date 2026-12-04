@@ -2,11 +2,18 @@ import { lazy, memo, Suspense, useState } from "react";
 import { useChatActions } from "../context/App";
 import { useToast } from "../context/Toast";
 import Icon from "./Icon";
+import { ModelAvatar } from "./ModelPicker";
 
 // Markdown and code highlighting are large: they load with the first reply.
 const Markdown = lazy(() => import("./Markdown"));
 
-function Message({ chatId, message: m, index, isLast, modelName }) {
+const sourceLabel = (s) => {
+  if (s.kind === "memory") return "Knowledge";
+  if (s.kind === "note") return "Note";
+  try { return new URL(s.url).hostname.replace(/^www\./, ""); } catch { return "your knowledge"; }
+};
+
+function Message({ chatId, message: m, index, isLast, model }) {
   const chatActions = useChatActions();
   const toast = useToast();
   const [draft, setDraft] = useState(null);
@@ -54,7 +61,7 @@ function Message({ chatId, message: m, index, isLast, modelName }) {
               const Tag = link ? "a" : "span";
               return (
                 <Tag key={s.n} {...(link ? { href: s.url, target: "_blank", rel: "noopener" } : {})} className="max-w-60 truncate rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-muted">
-                  <b className="mr-1.5 text-accent">{s.n}</b>{s.title}
+                  <b className="mr-1.5 text-accent">{s.n}</b>{s.title}<span className="ml-1.5 text-faint">{sourceLabel(s)}</span>
                 </Tag>
               );
             })}
@@ -65,7 +72,7 @@ function Message({ chatId, message: m, index, isLast, modelName }) {
           <div className="flex items-center gap-1 text-faint">
             {m.content && <button className="icon-btn" onClick={copy} aria-label="Copy"><Icon name="copy" /></button>}
             {isLast && <button className="icon-btn" onClick={() => chatActions.regenerate(chatId)} aria-label="Regenerate"><Icon name="retry" /></button>}
-            <span className="ml-1 text-xs">{modelName}</span>
+            {model && <span className="ml-1 flex items-center gap-1.5 text-xs"><ModelAvatar model={model} className="h-4 w-4 text-[9px]" />{model.name}</span>}
           </div>
         )}
       </div>
@@ -73,4 +80,5 @@ function Message({ chatId, message: m, index, isLast, modelName }) {
   );
 }
 
-export default memo(Message);
+export default memo(Message, (a, b) => a.message === b.message && a.index === b.index && a.isLast === b.isLast
+  && a.chatId === b.chatId && a.model?.id === b.model?.id && a.model?.name === b.model?.name);

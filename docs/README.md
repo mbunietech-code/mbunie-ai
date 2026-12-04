@@ -14,7 +14,6 @@ For the frontend developer and the backend developer. The API is the agreement b
 |---|---|---|
 | React + Tailwind frontend | `frontend/` | Frontend developer |
 | Python server | `server/` | Backend developer |
-| Original plain-JavaScript UI | `index.html`, `app.js`, `api.js`, `auth.js`, `styles.css` | Frontend developer (until React replaces it) |
 | API documentation | `docs/` | Both |
 
 ## How they connect
@@ -43,7 +42,9 @@ python3 server/mbunie_server.py --set-password you@example.com   # create an acc
 Superadmin accounts are the emails listed under `superadmins` in `server/config.json`.
 Local models need Ollama (`ollama serve`).
 
-Frontend (from `mbunie-ai/frontend/`):
+The Python server serves the built page from `frontend/dist`; after changing the frontend run `npm run build`.
+
+Frontend while developing (from `mbunie-ai/frontend/`):
 
 ```bash
 npm install

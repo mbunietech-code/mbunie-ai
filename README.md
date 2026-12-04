@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo-full.png" alt="Mbunie AI" width="320"></p>
+<p align="center"><img src="frontend/public/assets/logo-full.png" alt="Mbunie AI" width="320"></p>
 
 # Mbunie AI
 
@@ -11,12 +11,13 @@ every change as a diff. The assistant introduces itself as Mbunie AI (model: Baj
 
 ```bash
 cd ~/Documents/Mbunie\ Ai/mbunie-ai
+(cd frontend && npm install && npm run build)    # once, and after every change to the web page
 python3 server/mbunie_server.py
 ```
 
 Open http://127.0.0.1:8765. The page connects to the server by itself and lists your Ollama models.
-Ollama must be running (`ollama serve`). Opening `index.html` without the server gives a **demo mode**
-with simulated replies.
+Ollama must be running (`ollama serve`). While developing the web page, run `npm run dev` in `frontend/`
+and open http://localhost:5173; with the Python server off it gives a **demo mode** with simulated replies.
 
 ## Accounts and tokens
 
@@ -206,24 +207,22 @@ and sets `OLLAMA_MODELS`. The server never serves `models/`, `scripts/` or `serv
 
 ## Server API
 
-The UI talks to the server through [`api.js`](api.js); the full request and event format is documented at the top
-of that file. Endpoints: `POST /api/run` and `POST /api/chat` (Server-Sent Events), `POST /api/approve`,
+The web page (React, in `frontend/`) talks to the server through [`frontend/src/lib/api.js`](frontend/src/lib/api.js)
+(streaming; the request and event format is documented at the top of that file) and `lib/http.js` (JSON). Endpoints: `POST /api/run` and `POST /api/chat` (Server-Sent Events), `POST /api/approve`,
 `POST /api/pr`, `POST /api/apply`, `GET /api/models`, `GET /api/projects`, `GET /api/health`.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `server/mbunie_server.py` | The server: serves the UI, runs the agent loop and chat, model providers, tools, git worktrees, diffs |
+| `server/mbunie_server.py` | The server: serves the built web page (`frontend/dist`), runs the agent loop and chat, model providers, tools, git worktrees, diffs |
 | `server/auth.py`, `server/mailer.py` | Accounts, sessions, tokens and email codes |
-| `auth.js` | Sign in, create account, confirm email, reset password |
 | `server/config.json` | Ports, projects folder, default models, timeouts, API keys |
-| `index.html` | Page shell |
-| `assets/` | Logo (mark, wordmark, full logo) and icons |
+| `frontend/` | The web page: React, Tailwind and Vite |
+| `frontend/src/pages/`, `frontend/src/components/` | Screens and their parts |
+| `frontend/src/context/`, `frontend/src/lib/` | App state, Code task store and server requests |
+| `frontend/public/assets/` | Logo (mark, wordmark, full logo) and icons |
 | `modelfiles/` | Nova, Baju and Gao: base weights, identity and style |
-| `styles.css` | Design system, dark and light themes, responsive layout |
-| `app.js` | UI logic: Chat, Code tasks, versions, approvals, automations, settings |
-| `api.js` | Client for the server (HTTP/SSE) and the demo mode |
 
 ## Developer docs
 

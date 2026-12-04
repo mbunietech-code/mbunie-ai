@@ -14,7 +14,7 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
 });
 
 /** Model output is untrusted: it is always sanitised before it reaches the page. */
-function Markdown({ text }) {
+function Markdown({ text, bare }) {
   const ref = useRef(null);
   const toast = useToast();
   const html = useMemo(() => ({ __html: DOMPurify.sanitize(marked.parse(String(text || ""))) }), [text]);
@@ -35,7 +35,7 @@ function Markdown({ text }) {
     navigator.clipboard?.writeText(code).then(() => toast("Code copied"), () => toast("Could not copy"));
   };
 
-  return <div ref={ref} className="md" onClick={copyCode} dangerouslySetInnerHTML={html} />;
+  return <div ref={ref} className={bare ? "[&>*+*]:mt-1" : "md"} onClick={copyCode} dangerouslySetInnerHTML={html} />;
 }
 
 export default memo(Markdown);

@@ -18,10 +18,15 @@
       "port": 8765
     },
     {
-      "name": "front-demo",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8791", "--bind", "127.0.0.1", "--directory", "deploy/front"],
-      "port": 8791
+      "name": "frontend-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
+      "port": 5173
     },
     {
       "name": "bajuun",

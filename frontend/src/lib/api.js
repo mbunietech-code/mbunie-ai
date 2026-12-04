@@ -1,10 +1,8 @@
-/* Copied from ../../api.js and exported as an ES module. */
 /*
  * Mbunie AI: backend adapter.
  *
- * The UI only talks to the backend through this file. It runs in "demo" mode
- * (simulated agent) until you switch Settings → Agent connection to "HTTP" and
- * point it at your agent server.
+ * Streaming, model and project requests go through this file. When someone is signed in
+ * it talks to the server ("http" mode); with no server it simulates replies ("demo" mode).
  *
  * POST {endpoint}/run   JSON body:
  *   { task, attempt, prompt, kind: "ask"|"code"|"review", model, effort, branch,

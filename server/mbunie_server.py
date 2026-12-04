@@ -42,7 +42,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-UI_DIR = HERE.parent
+UI_DIR = HERE.parent / "frontend" / "dist"  # the built React app (npm run build)
 CONFIG_PATH = HERE / "config.json"
 # API keys for Claude and ChatGPT live outside config.json (mode 600), set with --set-api-key anthropic|openai.
 KEY_FILES = {"anthropic": HERE / ".anthropic-key", "openai": HERE / ".openai-key"}
@@ -2025,6 +2025,8 @@ def main():
     server.allowed_hosts = {f"{n}" for n in local_host_names()} | {h.lower() for h in CFG.get("public_hosts", [])}
     models = list_models()
     print(f"Mbunie AI is running: http://127.0.0.1:{a.port}", flush=True)
+    if not (UI_DIR / "index.html").is_file():
+        print("The web page is not built yet. Run:  cd frontend && npm install && npm run build", flush=True)
     if host not in ("127.0.0.1", "localhost", "::1"):
         for ip in lan_addresses():
             print(f"On your network:      http://{ip}:{a.port}", flush=True)

@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useApp, useChatActions } from "../context/App";
 import Composer from "../components/Composer";
 import Message from "../components/Message";
+import { overlayOpen } from "../components/ui";
 
 const SUGGESTIONS = [
   ["Explain a concept", "Explain how the internet works in simple terms"],
@@ -29,7 +30,7 @@ export default function ChatPage() {
   }, [chat]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && busy) chatActions.stop(id); };
+    const onKey = (e) => { if (e.key === "Escape" && busy && !overlayOpen()) chatActions.stop(id); };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
@@ -52,7 +53,7 @@ export default function ChatPage() {
           <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
             {chat.messages.map((m, i) => (
               <Message key={m.id || i} chatId={chat.id} message={m} index={i} isLast={i === chat.messages.length - 1}
-                modelName={models.find((x) => x.id === m.model)?.name || m.model} />
+                model={m.model && (models.find((x) => x.id === m.model) || { id: m.model, name: m.model.replace(/^\w+:/, "") })} />
             ))}
           </div>
         </div>
