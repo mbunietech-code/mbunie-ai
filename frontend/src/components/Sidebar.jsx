@@ -86,7 +86,12 @@ function Account() {
   return (
     <div className="space-y-2 border-t border-line pt-3">
       <UserMenu />
-      {me && <button onClick={logout} className="btn w-full text-danger"><Icon name="logout" />Log out</button>}
+      {me ? <button onClick={logout} className="btn w-full text-danger"><Icon name="logout" />Log out</button> : (
+        <div role="status" className="space-y-2 rounded-lg border border-edge p-3 text-xs">
+          <p className="text-muted">The Mbunie AI server is not running, so you are not signed in. Start it, then connect.</p>
+          <button onClick={() => location.reload()} className="btn w-full"><Icon name="retry" />Connect</button>
+        </div>
+      )}
     </div>
   );
 }
